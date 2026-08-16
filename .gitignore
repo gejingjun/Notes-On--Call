@@ -1,0 +1,54 @@
+# ===== 依赖 =====
+node_modules/
+app/node_modules/
+
+# ===== 构建产物 =====
+dist/
+app/dist/
+app/src-tauri/target/
+target/
+build/
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ===== 本地数据 / 数据库 =====
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+server/notes.db
+
+# ===== 环境变量 / 密钥 =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ===== Tauri 生成 =====
+app/src-tauri/gen/
+
+# ===== 编辑器 / IDE =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ===== 操作系统 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 日志 / 临时 =====
+*.log
+logs/
+tmp/
+.tmp/

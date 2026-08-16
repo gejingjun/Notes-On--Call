@@ -1,8 +1,7 @@
-use tauri::{
-    AppHandle, Manager,
-    window::{Window, WindowEvent},
+use tauri::{AppHandle, Manager, WindowEvent};
+use tauri_plugin_global_shortcut::{
+    Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
 };
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, ShortcutState};
 
 /// 切换悬浮输入窗：可见则隐藏，不可见则居中显示并聚焦
 fn toggle_capture(app: &AppHandle) {
@@ -24,7 +23,10 @@ pub fn run() {
             // Ctrl+Shift+N 全局快捷键唤醒悬浮输入框
             let handle = app.handle().clone();
             app.global_shortcut().on_shortcuts(
-                [(Modifiers::CONTROL | Modifiers::SHIFT, Code::KeyN)] as [(Modifiers, Code); 1],
+                [Shortcut::new(
+                    Some(Modifiers::CONTROL | Modifiers::SHIFT),
+                    Code::KeyN,
+                )],
                 move |_app, _shortcut, event| {
                     if event.state() == ShortcutState::Pressed {
                         toggle_capture(&handle);
@@ -34,8 +36,7 @@ pub fn run() {
 
             // 悬浮窗失焦自动隐藏（写完即走）
             if let Some(win) = app.get_webview_window("quick-capture") {
-                let w: Window = win.into();
-                w.on_window_event(move |e| {
+                win.on_window_event(move |e| {
                     if let WindowEvent::Focused(false) = e {
                         // 失焦延迟隐藏，避免点击输入框瞬间被隐藏
                         // 真实产品中会先保存草稿

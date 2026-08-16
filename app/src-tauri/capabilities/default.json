@@ -1,0 +1,12 @@
+{
+  "$schema": "http://schema.tauri.app/capabilities/2",
+  "identifier": "default",
+  "description": "随叫随到默认权限",
+  "windows": ["main", "quick-capture"],
+  "permissions": [
+    "core:default",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
+    "global-shortcut:allow-is-registered"
+  ]
+}

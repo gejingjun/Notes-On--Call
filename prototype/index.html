@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>随叫随到 — 高保真原型</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter','Noto Sans SC','system-ui','sans-serif'] },
+      colors: {
+        primary: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',500:'#6366f1',600:'#4f46e5',700:'#4338ca' },
+      },
+    },
+  },
+};
+</script>
+<style>
+*{scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+::selection{background:#c7d2fe;color:#1e1b4b}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slidePanel{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.2);opacity:0}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.view-enter{animation:fadeInUp .35s ease-out}
+.panel-enter{animation:slidePanel .3s ease-out}
+.card-hover{transition:all .2s ease}
+.card-hover:hover{transform:translateY(-2px);box-shadow:0 8px 25px -5px rgba(0,0,0,.1),0 4px 10px -3px rgba(0,0,0,.05)}
+.glass{background:rgba(255,255,255,.82);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.shimmer-bg{background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);background-size:200% 100%;animation:shimmer 1.5s infinite}
+.wave-bar{animation:pulse 1s ease-in-out infinite}
+.ring-pulse{animation:ring 1.8s ease-out infinite}
+.float-anim{animation:float 3s ease-in-out infinite}
+</style>
+</head>
+<body class="bg-slate-50 font-sans antialiased">
+<div id="root"></div>
+<div id="loading" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-50">
+<div class="text-center">
+<div class="w-10 h-10 border-[3px] border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
+<p class="mt-3 text-slate-400 text-sm">加载原型…</p>
+</div>
+</div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef } = React;
+
+/* ====================================================== DATA ====================================================== */
+const C = {
+  rose:{bg:'bg-rose-50',text:'text-rose-600',border:'border-rose-200',solid:'bg-rose-500',light:'bg-rose-100',hex:'#f43f5e'},
+  sky:{bg:'bg-sky-50',text:'text-sky-600',border:'border-sky-200',solid:'bg-sky-500',light:'bg-sky-100',hex:'#0ea5e9'},
+  emerald:{bg:'bg-emerald-50',text:'text-emerald-600',border:'border-emerald-200',solid:'bg-emerald-500',light:'bg-emerald-100',hex:'#10b981'},
+  amber:{bg:'bg-amber-50',text:'text-amber-600',border:'border-amber-200',solid:'bg-amber-500',light:'bg-amber-100',hex:'#f59e0b'},
+  violet:{bg:'bg-violet-50',text:'text-violet-600',border:'border-violet-200',solid:'bg-violet-500',light:'bg-violet-100',hex:'#8b5cf6'},
+  purple:{bg:'bg-purple-50',text:'text-purple-600',border:'border-purple-200',solid:'bg-purple-500',light:'bg-purple-100',hex:'#a855f7'},
+  indigo:{bg:'bg-indigo-50',text:'text-indigo-600',border:'border-indigo-200',solid:'bg-indigo-500',light:'bg-indigo-100',hex:'#6366f1'},
+  slate:{bg:'bg-slate-100',text:'text-slate-600',border:'border-slate-200',solid:'bg-slate-500',light:'bg-slate-200',hex:'#64748b'},
+};
+
+const NOTES = [
+  {id:1,title:'高数极限',type:'text',color:'rose',date:'今天 14:23',pinned:true,tags:['高数','大一','课堂'],
+   content:'两个重要极限：\nlim(x→0) sin(x)/x = 1\nlim(x→∞) (1+1/x)^x = e\n\n等价无穷小替换（x→0）：\nsinx~x, tanx~x, arcsinx~x, ln(1+x)~x, e^x-1~x, 1-cosx~x²/2\n\n注意：等价无穷小只能在乘除里用，加减别瞎替换，容易翻车。老师说期末必考，特别是等价无穷小结合洛必达的题。'},
+  {id:2,title:'六级核心词汇',type:'text',color:'sky',date:'昨天 20:15',pinned:false,tags:['英语','考研','自学'],
+   content:'abandon 放弃、abnormal 异常的、abolish 废除、abrupt 突然的、absurd 荒谬的\n\n阅读理解老出这些词，长得像的别搞混了。\nabandon 和 abundant 长得太像了，一个是放弃一个是丰富。\n\n记忆技巧：ab- 前缀表示"偏离正常"，所以 abnormal = ab + normal = 不正常的。'},
+  {id:3,title:'红黑树性质',type:'text',color:'emerald',date:'昨天 16:40',pinned:false,tags:['数据结构','大二','课堂'],
+   content:'红黑树五条性质：\n1. 每个节点非红即黑\n2. 根节点是黑的\n3. 叶子节点（NIL）是黑的\n4. 红节点的子节点必须是黑的（不能两个红连一起）\n5. 任一节点到叶子的所有路径黑节点数相同\n\n插入删除后的调整：左旋、右旋、变色\n和AVL树比，红黑树旋转次数少，综合性能好。'},
+  {id:4,title:'人类简史读书笔记',type:'text',color:'purple',date:'8月13日',pinned:false,tags:['读书','课外'],
+   content:'认知革命就是智人学会了编故事，能一大群人一起干大事。\n农业革命其实是小麦驯化了人类，不是人驯化了小麦。\n科学革命的底气在于承认自己不知道。\n想象出来的秩序（钱、宗教、国家）维持了社会运转。'},
+  {id:5,title:'程序优化技巧',type:'text',color:'emerald',date:'8月12日',pinned:false,tags:['数据结构','大二','自学'],
+   content:'CSAPP第五章整理：\n1. 消除循环低效——不必要的计算挪出循环\n2. 减少过程调用——函数调用有开销\n3. 消除不必要的内存引用——用临时变量\n4. 循环展开——让CPU流水线跑满\n核心思路：让CPU猜对分支，减少访存，提高指令级并行。'},
+  {id:6,title:'概率论公式汇总',type:'image',color:'violet',date:'8月11日',pinned:false,tags:['概率论','大二','课堂'],
+   content:'[图片笔记：正态分布、二项分布、泊松分布公式表]\n\n正态分布 N(μ,σ²)：68%的数据在μ±σ内，95%在μ±2σ内\n二项分布 B(n,p)：n次独立试验，每次成功概率p\n泊松分布 P(λ)：单位时间内稀有事件发生次数'},
+  {id:7,title:'TCP三次握手',type:'text',color:'amber',date:'8月10日',pinned:false,tags:['计算机网络','大三','网课'],
+   content:'三次握手：\n1. 客户端发SYN，seq=x\n2. 服务端回SYN+ACK，seq=y，ack=x+1\n3. 客户端发ACK，ack=y+1\n\n为什么是三次不是两次？防止失效的连接请求又到了服务端，白占资源。\n四次挥手比三次握手多一步，因为TCP全双工，两边得单独关。'},
+  {id:8,title:'英语作文模板',type:'text',color:'sky',date:'8月9日',pinned:false,tags:['英语','考研','自学'],
+   content:'开头段：引出话题 + 表明立场\n正文段：论点1 + 举例 + 论点2 + 举例\n结尾段：总结 + 升华\n\n高级句型：\n- It is widely acknowledged that...\n- There is no denying that...\n- From my perspective...\n- Only by doing so can we...'},
+];
+
+const TAG_GROUPS = [
+  {group:'课程',tags:[
+    {name:'高数',color:'rose',count:12},
+    {name:'英语',color:'sky',count:8},
+    {name:'数据结构',color:'emerald',count:6},
+    {name:'计算机网络',color:'amber',count:4},
+    {name:'概率论',color:'violet',count:3},
+  ]},
+  {group:'阶段',tags:[
+    {name:'大一',color:'amber',count:15},
+    {name:'大二',color:'emerald',count:10},
+    {name:'大三',color:'sky',count:8},
+    {name:'考研',color:'rose',count:5},
+    {name:'期末',color:'violet',count:7},
+  ]},
+  {group:'来源',tags:[
+    {name:'课堂',color:'emerald',count:20},
+    {name:'自学',color:'sky',count:12},
+    {name:'读书',color:'purple',count:5},
+    {name:'网课',color:'amber',count:8},
+  ]},
+];
+
+const REVIEWS = [
+  {id:1,title:'高数极限计算',category:'高数',color:'rose',difficulty:'中等',status:'pending',accuracy:80,reviews:3,lastDate:'3天前'},
+  {id:2,title:'六级核心词汇',category:'英语',color:'sky',difficulty:'简单',status:'done',accuracy:92,reviews:5,lastDate:'今天'},
+  {id:3,title:'红黑树性质',category:'数据结构',color:'emerald',difficulty:'困难',status:'pending',accuracy:65,reviews:2,lastDate:'5天前'},
+  {id:4,title:'概率论公式',category:'概率论',color:'violet',difficulty:'中等',status:'overdue',accuracy:70,reviews:1,lastDate:'7天前'},
+  {id:5,title:'TCP三次握手',category:'计算机网络',color:'amber',difficulty:'简单',status:'done',accuracy:95,reviews:4,lastDate:'今天'},
+  {id:6,title:'导数计算',category:'高数',color:'rose',difficulty:'中等',status:'pending',accuracy:78,reviews:3,lastDate:'2天前'},
+];
+
+const DAILY_PLAN = [
+  {title:'高数极限',detail:'5道计算题',done:true},
+  {title:'英语词汇',detail:'20个核心词',done:true},
+  {title:'红黑树性质',detail:'3道选择题',done:false},
+  {title:'高数导数',detail:'5道计算题',done:false},
+];
+
+const AI_CHAT = [
+  {role:'user',text:'高数极限怎么算？'},
+  {role:'ai',text:'你笔记里记了两个重要极限和等价无穷小替换。\n\n两个重要极限：\n• lim(x→0) sin(x)/x = 1\n• lim(x→∞) (1+1/x)^x = e\n\n等价无穷小（x→0）：sinx~x, tanx~x, ln(1+x)~x, e^x-1~x, 1-cosx~x²/2\n\n注意：等价无穷小只能在乘除里用，加减别瞎替换。你笔记里也写了这条。',
+   refs:[{id:1,title:'高数极限',tags:['高数','大一']}]},
+  {role:'user',text:'红黑树有哪几条性质？'},
+  {role:'ai',text:'你笔记里整理了五条：\n1. 每个节点非红即黑\n2. 根节点是黑的\n3. 叶子节点（NIL）是黑的\n4. 红节点的子节点必须是黑的\n5. 任一节点到叶子的所有路径黑节点数相同\n\n和AVL比，红黑树旋转次数少，综合性能好。',
+   refs:[{id:3,title:'红黑树性质',tags:['数据结构','大二']}]},
+];
+
+const SUGGESTED_QS = ['高数极限怎么算？','红黑树有哪几条性质？','TCP为什么三次握手？','概率论有哪些分布？'];
+
+/* ====================================================== ICONS ====================================================== */
+const ICON_PATHS = {
+  note:'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+  list:'M4 6h16M4 10h16M4 14h16M4 18h16',
+  review:'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
+  tag:'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
+  ai:'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z',
+  bolt:'M13 10V3L4 14h7v7l9-11h-7z',
+  phone:'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z',
+  search:'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
+  plus:'M12 4v16m8-8H4',
+  check:'M5 13l4 4L19 7',
+  close:'M6 18L18 6M6 6l12 12',
+  back:'M10 19l-7-7m0 0l7-7m-7 7h18',
+  edit:'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
+  trash:'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+  export:'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4',
+  image:'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z',
+  mic:'M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z',
+  link:'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1',
+  pin:'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
+  calendar:'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+  chart:'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+  fire:'M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.24 17 7.343 18.413 10.6 18.091 13.834 17.657 18.657z',
+  target:'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z',
+  send:'M12 19l9 2-9-18-9 18 9-2zm0 0v-8',
+  filter:'M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z',
+  grid:'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z',
+  sort:'M3 4h13M3 8h9m-9 4h6m4 0l4 4m0 0l4-4m-4 4V4',
+  sync:'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
+  bookmark:'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
+  clock:'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
+  book:'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
+  sparkles:'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z',
+  chevron:'M9 5l7 7-7 7',
+};
+function Icon({name,className='w-5 h-5'}){
+  return <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d={ICON_PATHS[name]||''}/></svg>;
+}
+
+/* ====================================================== SHARED ====================================================== */
+function Badge({color='slate',children,size='sm'}){
+  const s = size==='sm'?'px-2 py-0.5 text-xs':'px-2.5 py-1 text-sm';
+  return <span className={`inline-flex items-center gap-1 rounded-full ${C[color].bg} ${C[color].text} ${s} font-medium`}>{children}</span>;
+}
+function ProgressRing({value,size=56,stroke=5,color='#4f46e5'}){
+  const r=(size-stroke)/2, circ=2*Math.PI*r, off=circ-(value/100)*circ;
+  return <svg width={size} height={size} className="-rotate-90"><circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#e2e8f0" strokeWidth={stroke}/><circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeDasharray={circ} strokeDashoffset={off} strokeLinecap="round" style={{transition:'stroke-dashoffset .6s ease'}}/></svg>;
+}
+function TypeBadge({type}){
+  const map={text:{icon:'note',label:'文字'},voice:{icon:'mic',label:'语音'},image:{icon:'image',label:'图片'},web:{icon:'link',label:'网页'}};
+  const m=map[type]||map.text;
+  return <span className="inline-flex items-center gap-1 text-slate-400 text-xs"><Icon name={m.icon} className="w-3.5 h-3.5"/>{m.label}</span>;
+}
+
+/* ====================================================== FLOATING INPUT ====================================================== */
+function FloatingInputView(){
+  const [tab,setTab]=useState('text');
+  const [saved,setSaved]=useState(false);
+  const tabs=[{id:'text',icon:'note',label:'文字'},{id:'voice',icon:'mic',label:'语音'},{id:'image',icon:'image',label:'图片'},{id:'web',icon:'link',label:'网页'}];
+  return (
+    <div className="view-enter h-full flex flex-col">
+      <div className="flex-1 relative overflow-hidden rounded-2xl" style={{background:'linear-gradient(135deg,#1e1b4b 0%,#312e81 40%,#4338ca 100%)'}}>
+        {/* 模拟桌面图标 */}
+        <div className="absolute top-6 left-6 flex gap-2">
+          <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center text-white/40 text-xs">桌面</div>
+          <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center text-white/40 text-xs">文件夹</div>
+        </div>
+        <div className="absolute top-6 right-6 text-white/30 text-sm flex items-center gap-2">
+          <Icon name="bolt" className="w-4 h-4"/>试试按 Ctrl+Shift+N
+        </div>
+        {/* 悬浮窗 */}
+        <div className="absolute inset-0 flex items-center justify-center p-4">
+          <div className="glass w-full max-w-lg rounded-2xl shadow-2xl border border-white/40 overflow-hidden">
+            <div className="flex items-center border-b border-slate-200/60">
+              {tabs.map(t=>(
+                <button key={t.id} onClick={()=>{setTab(t.id);setSaved(false);}}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-3 text-sm font-medium transition-colors ${tab===t.id?'text-indigo-600 border-b-2 border-indigo-600':'text-slate-400 hover:text-slate-600'}`}>
+                  <Icon name={t.icon} className="w-4 h-4"/>{t.label}
+                </button>
+              ))}
+            </div>
+            <div className="p-5">
+              {tab==='text' && (
+                <textarea autoFocus placeholder="随便记点什么…" rows={4}
+                  className="w-full resize-none bg-transparent text-slate-700 placeholder-slate-400 outline-none text-base leading-relaxed"/>
+              )}
+              {tab==='voice' && (
+                <div className="py-6 flex flex-col items-center gap-4">
+                  <div className="relative w-20 h-20 flex items-center justify-center">
+                    <span className="absolute inset-0 rounded-full bg-rose-400/30 ring-pulse"></span>
+                    <span className="absolute inset-2 rounded-full bg-rose-400/40 ring-pulse" style={{animationDelay:'.3s'}}></span>
+                    <div className="relative w-14 h-14 rounded-full bg-rose-500 flex items-center justify-center text-white"><Icon name="mic" className="w-7 h-7"/></div>
+                  </div>
+                  <div className="flex items-end gap-1 h-8">
+                    {[3,5,8,6,9,4,7,5,3,6,8,4].map((h,i)=><div key={i} className="w-1 bg-rose-400 rounded-full wave-bar" style={{height:`${h*4}px`,animationDelay:`${i*0.1}s`}}></div>)}
+                  </div>
+                  <p className="text-slate-400 text-sm">正在听…说完点结束</p>
+                </div>
+              )}
+              {tab==='image' && (
+                <div className="py-4">
+                  <div className="border-2 border-dashed border-slate-300 rounded-xl py-10 flex flex-col items-center gap-2 text-slate-400">
+                    <Icon name="image" className="w-8 h-8"/>
+                    <p className="text-sm">拖图片进来，或者粘贴截图</p>
+                    <p className="text-xs text-slate-300">支持 PNG / JPG / GIF</p>
+                  </div>
+                </div>
+              )}
+              {tab==='web' && (
+                <div className="py-2 space-y-3">
+                  <input placeholder="粘贴网页链接…" className="w-full bg-slate-50 rounded-lg px-3 py-2.5 text-sm text-slate-700 placeholder-slate-400 outline-none focus:ring-2 focus:ring-indigo-200"/>
+                  <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-400 leading-relaxed">
+                    粘贴链接后自动抓取标题和正文，也可以手动选内容再粘贴。
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-between px-5 py-3 border-t border-slate-200/60 bg-slate-50/50">
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                {saved?(
+                  <><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>已保存到「高数」</>
+                ):(
+                  <><Icon name="sparkles" className="w-3.5 h-3.5"/>自动分类 + 打标签</>
+                )}
+              </div>
+              <button onClick={()=>setSaved(true)}
+                className="px-4 py-1.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors">
+                {saved?'已保存':'保存'}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/30 text-xs">按 Esc 关闭</div>
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================== NOTE STREAM ====================================================== */
+function NoteCard({note,onClick}){
+  const c=C[note.color];
+  return (
+    <div onClick={onClick} className={`card-hover cursor-pointer rounded-xl border ${c.border} ${c.bg} p-4 relative overflow-hidden`}>
+      {note.pinned && <div className="absolute top-3 right-3 text-amber-400"><Icon name="pin" className="w-4 h-4"/></div>}
+      <div className="flex items-center gap-2 mb-2">
+        <TypeBadge type={note.type}/>
+        <span className="text-slate-300 text-xs">·</span>
+        <span className="text-slate-400 text-xs">{note.date}</span>
+      </div>
+      <h3 className={`font-semibold text-slate-800 mb-1.5 ${note.pinned?'pr-6':''}`}>{note.title}</h3>
+      <p className="text-slate-500 text-sm leading-relaxed line-clamp-3 mb-3">{note.content.replace(/\[.*?\]/g,'').trim()}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {note.tags.map(t=><span key={t} className={`px-2 py-0.5 rounded-full text-xs font-medium ${c.light} ${c.text}`}>{t}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function NoteStreamView({onSelectNote}){
+  const [search,setSearch]=useState('');
+  const [activeTag,setActiveTag]=useState('全部');
+  const allTags=['全部',...new Set(NOTES.flatMap(n=>n.tags))];
+  const filtered=useMemo(()=>NOTES.filter(n=>{
+    const ms=n.title.includes(search)||n.content.includes(search)||n.tags.some(t=>t.includes(search));
+    const ts=activeTag==='全部'||n.tags.includes(activeTag);
+    return ms&&ts;
+  }),[search,activeTag]);
+  const pinned=filtered.filter(n=>n.pinned);
+  const rest=filtered.filter(n=>!n.pinned);
+  return (
+    <div className="view-enter h-full overflow-y-auto">
+      <div className="max-w-6xl mx-auto p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">笔记流</h1>
+            <p className="text-slate-400 text-sm mt-0.5">{filtered.length} 条笔记</p>
+          </div>
+          <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+            <Icon name="plus" className="w-4 h-4"/>新建笔记
+          </button>
+        </div>
+        <div className="relative mb-4">
+          <Icon name="search" className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="搜笔记、标签…"
+            className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all"/>
+        </div>
+        <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+          {allTags.map(t=>(
+            <button key={t} onClick={()=>setActiveTag(t)}
+              className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${activeTag===t?'bg-indigo-600 text-white':'bg-white text-slate-500 border border-slate-200 hover:border-indigo-300'}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+        {pinned.length>0 && (
+          <div className="mb-6">
+            <div className="flex items-center gap-1.5 text-slate-400 text-sm mb-3"><Icon name="pin" className="w-4 h-4"/>置顶</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {pinned.map(n=><NoteCard key={n.id} note={n} onClick={()=>onSelectNote(n)}/>)}
+            </div>
+          </div>
+        )}
+        {rest.length>0 && (
+          <div>
+            {pinned.length>0 && <div className="text-slate-400 text-sm mb-3">全部</div>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {rest.map(n=><NoteCard key={n.id} note={n} onClick={()=>onSelectNote(n)}/>)}
+            </div>
+          </div>
+        )}
+        {filtered.length===0 && (
+          <div className="text-center py-20 text-slate-400">
+            <p className="text-sm">没找到相关笔记，换个关键词试试？</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================== BROWSE ALL ====================================================== */
+function BrowseAllView({onSelectNote}){
+  const [mode,setMode]=useState('list');
+  const [search,setSearch]=useState('');
+  const [sort,setSort]=useState('time');
+  const [category,setCategory]=useState('全部');
+  const cats=['全部',...new Set(NOTES.map(n=>n.tags[0]))];
+  const filtered=useMemo(()=>{
+    let r=NOTES.filter(n=>{
+      const ms=n.title.includes(search)||n.content.includes(search)||n.tags.some(t=>t.includes(search));
+      const cs=category==='全部'||n.tags[0]===category;
+      return ms&&cs;
+    });
+    if(sort==='category') r=[...r].sort((a,b)=>a.tags[0].localeCompare(b.tags[0]));
+    return r;
+  },[search,sort,category]);
+  return (
+    <div className="view-enter h-full overflow-y-auto">
+      <div className="max-w-5xl mx-auto p-6">
+        <h1 className="text-2xl font-bold text-slate-800 mb-1">查看全部</h1>
+        <p className="text-slate-400 text-sm mb-6">{filtered.length} 条笔记</p>
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center gap-3 mb-5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Icon name="search" className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="搜索…"
+              className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-200"/>
+          </div>
+          <select value={sort} onChange={e=>setSort(e.target.value)}
+            className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 outline-none cursor-pointer">
+            <option value="time">按时间</option>
+            <option value="category">按分类</option>
+          </select>
+          <select value={category} onChange={e=>setCategory(e.target.value)}
+            className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 outline-none cursor-pointer">
+            {cats.map(c=><option key={c} value={c}>{c}</option>)}
+          </select>
+          <div className="flex bg-slate-100 rounded-lg p-0.5">
+            <button onClick={()=>setMode('list')} className={`p-1.5 rounded-md transition-colors ${mode==='list'?'bg-white shadow-sm text-indigo-600':'text-slate-400'}`}><Icon name="list" className="w-5 h-5"/></button>
+            <button onClick={()=>setMode('grid')} className={`p-1.5 rounded-md transition-colors ${mode==='grid'?'bg-white shadow-sm text-indigo-600':'text-slate-400'}`}><Icon name="grid" className="w-5 h-5"/></button>
+          </div>
+        </div>
+        {/* Content */}
+        {mode==='list'?(
+          <div className="space-y-2">
+            {filtered.map(n=>{
+              const c=C[n.color];
+              return (
+                <div key={n.id} onClick={()=>onSelectNote(n)} className="card-hover cursor-pointer flex items-center gap-3 bg-white border border-slate-200 rounded-lg p-3">
+                  <div className={`w-1 h-12 rounded-full ${c.solid}`}></div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-medium text-slate-800 truncate">{n.title}</h3>
+                      <TypeBadge type={n.type}/>
+                    </div>
+                    <p className="text-slate-400 text-sm truncate mt-0.5">{n.content.replace(/\[.*?\]/g,'').trim()}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${c.light} ${c.text}`}>{n.tags[0]}</span>
+                    <span className="text-slate-300 text-xs whitespace-nowrap">{n.date}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ):(
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.map(n=><NoteCard key={n.id} note={n} onClick={()=>onSelectNote(n)}/>)}
+          </div>
+        )}
+        {filtered.length===0 && <div className="text-center py-20 text-slate-400 text-sm">没找到，换个关键词？</div>}
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================== REVIEW ====================================================== */
+function ReviewView(){
+  const [items,setItems]=useState(REVIEWS);
+  const [plan,setPlan]=useState(DAILY_PLAN);
+  const [filterCat,setFilterCat]=useState('全部');
+  const [filterDiff,setFilterDiff]=useState('全部');
+  const cats=['全部','高数','英语','数据结构','概率论','计算机网络'];
+  const diffs=['全部','简单','中等','困难'];
+  const doneCount=plan.filter(p=>p.done).length;
+  const filtered=items.filter(r=>(filterCat==='全部'||r.category===filterCat)&&(filterDiff==='全部'||r.difficulty===filterDiff));
+  const statusMap={pending:{label:'待复习',cls:'bg-amber-100 text-amber-700'},done:{label:'已完成',cls:'bg-emerald-100 text-emerald-700'},overdue:{label:'已逾期',cls:'bg-rose-100 text-rose-700'}};
+  const diffMap={'简单':'text-emerald-600','中等':'text-amber-600','困难':'text-rose-600'};
+  return (
+    <div className="view-enter h-full overflow-y-auto">
+      <div className="max-w-5xl mx-auto p-6">
+        <h1 className="text-2xl font-bold text-slate-800 mb-1">复习巩固</h1>
+        <p className="text-slate-400 text-sm mb-6">今天再记一遍，明天就不会忘</p>
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-slate-400 text-xs">今日进度</p>
+                <p className="text-2xl font-bold text-slate-800 mt-1">{doneCount}/{plan.length}</p>
+              </div>
+              <div className="relative"><ProgressRing value={Math.round(doneCount/plan.length*100)} size={56}/><span className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-slate-600">{Math.round(doneCount/plan.length*100)}%</span></div>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <p className="text-slate-400 text-xs">答题正确率</p>
+            <p className="text-2xl font-bold text-slate-800 mt-1">86%</p>
+            <div className="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-emerald-500 rounded-full" style={{width:'86%'}}></div></div>
+            <p className="text-emerald-600 text-xs mt-1">↑ 较上周 +4%</p>
+          </div>
+          <div className="bg-gradient-to-br from-orange-50 to-rose-50 rounded-xl border border-rose-200 p-4">
+            <p className="text-slate-400 text-xs">连续复习</p>
+            <p className="text-2xl font-bold text-slate-800 mt-1 flex items-center gap-1">12 <span className="text-sm font-normal text-slate-500">天</span></p>
+            <div className="flex items-center gap-1 mt-2 text-rose-500"><Icon name="fire" className="w-4 h-4"/><span className="text-xs">别断！</span></div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <p className="text-slate-400 text-xs">已掌握</p>
+            <p className="text-2xl font-bold text-slate-800 mt-1">47/68</p>
+            <div className="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-indigo-500 rounded-full" style={{width:'69%'}}></div></div>
+            <p className="text-slate-400 text-xs mt-1">掌握率 69%</p>
+          </div>
+        </div>
+        {/* Daily plan */}
+        <div className="bg-gradient-to-br from-indigo-500 to-violet-600 rounded-xl p-5 mb-6 text-white">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-semibold text-lg">今日复习计划</h2>
+            <span className="text-sm text-indigo-100">{doneCount}/{plan.length} 完成</span>
+          </div>
+          <div className="h-1.5 bg-white/20 rounded-full overflow-hidden mb-4"><div className="h-full bg-white rounded-full transition-all" style={{width:`${doneCount/plan.length*100}%`}}></div></div>
+          <div className="space-y-2">
+            {plan.map((p,i)=>(
+              <label key={i} className="flex items-center gap-3 cursor-pointer group">
+                <button onClick={()=>setPlan(prev=>prev.map((x,idx)=>idx===i?{...x,done:!x.done}:x))}
+                  className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${p.done?'bg-white border-white':'border-white/50 group-hover:border-white'}`}>
+                  {p.done&&<Icon name="check" className="w-3.5 h-3.5 text-indigo-600"/>}
+                </button>
+                <span className={`text-sm ${p.done?'line-through text-indigo-200':'text-white'}`}>{p.title}</span>
+                <span className={`text-xs ${p.done?'text-indigo-300':'text-indigo-100'}`}>· {p.detail}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        {/* Filters */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          {cats.map(c=>(
+            <button key={c} onClick={()=>setFilterCat(c)}
+              className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${filterCat===c?'bg-slate-800 text-white':'bg-white text-slate-500 border border-slate-200'}`}>{c}</button>
+          ))}
+          <div className="w-px bg-slate-200 mx-1"></div>
+          {diffs.map(d=>(
+            <button key={d} onClick={()=>setFilterDiff(d)}
+              className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${filterDiff===d?'bg-slate-800 text-white':'bg-white text-slate-500 border border-slate-200'}`}>{d}</button>
+          ))}
+        </div>
+        {/* Review cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {filtered.map(r=>{
+            const c=C[r.color];
+            const st=statusMap[r.status];
+            return (
+              <div key={r.id} className="card-hover bg-white rounded-xl border border-slate-200 p-4">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${c.light} ${c.text}`}>{r.category}</span>
+                      <span className={`text-xs font-medium ${diffMap[r.difficulty]}`}>{r.difficulty}</span>
+                    </div>
+                    <h3 className="font-semibold text-slate-800">{r.title}</h3>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${st.cls}`}>{st.label}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center gap-3">
+                    <span>正确率 {r.accuracy}%</span>
+                    <span>复习 {r.reviews} 次</span>
+                    <span>上次 {r.lastDate}</span>
+                  </div>
+                  <button className="text-indigo-600 font-medium hover:text-indigo-700">开始复习 →</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================== NOTE DETAIL ====================================================== */
+function NoteDetailView({note,onBack}){
+  const c=C[note.color];
+  return (
+    <div className="view-enter h-full overflow-y-auto">
+      <div className="max-w-3xl mx-auto p-6">
+        <button onClick={onBack} className="flex items-center gap-1 text-slate-400 hover:text-slate-600 text-sm mb-4 transition-colors">
+          <Icon name="back" className="w-4 h-4"/>返回
+        </button>
+        <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <TypeBadge type={note.type}/>
+              <span className="text-slate-300 text-xs">·</span>
+              <span className="text-slate-400 text-xs">{note.date}</span>
+              {note.pinned && <span className="text-amber-400"><Icon name="pin" className="w-4 h-4"/></span>}
+            </div>
+            <div className="flex items-center gap-2">
+              <button className="p-2 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-50 transition-colors"><Icon name="edit" className="w-4 h-4"/></button>
+              <button className="p-2 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-50 transition-colors"><Icon name="export" className="w-4 h-4"/></button>
+              <button className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-50 transition-colors"><Icon name="trash" className="w-4 h-4"/></button>
+            </div>
+          </div>
+          <h1 className="text-2xl font-bold text-slate-800 mb-4">{note.title}</h1>
+          <div className={`rounded-lg ${c.bg} ${c.border} border p-4 mb-5`}>
+            <pre className="whitespace-pre-wrap font-sans text-slate-700 leading-relaxed text-[15px]">{note.content}</pre>
+          </div>
+          <div className="flex flex-wrap gap-2 mb-5">
+            {note.tags.map(t=><Badge key={t} color={note.color}>{t}</Badge>)}
+          </div>
+          <div className="flex items-center gap-4 pt-4 border-t border-slate-100 text-xs text-slate-400">
+            <span className="flex items-center gap-1"><Icon name="clock" className="w-3.5 h-3.5"/>复习 3 次</span>
+            <span className="flex items-center gap-1"><Icon name="chart" className="w-3.5 h-3.5"/>正确率 80%</span>
+            <span className="flex items-center gap-1"><Icon name="sync" className="w-3.5 h-3.5"/>已同步</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================== TAG MANAGEMENT ====================================================== */
+function TagManagementView(){
+  return (
+    <div className="view-enter h-full overflow-y-auto">
+      <div className="max-w-4xl mx-auto p-6">
+        <h1 className="text-2xl font-bold text-slate-800 mb-1">标签管理</h1>
+        <p className="text-slate-400 text-sm mb-6">给笔记贴标签，找起来快</p>
+        {TAG_GROUPS.map(g=>(
+          <div key={g.group} className="mb-8">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-semibold text-slate-700">{g.group}</h2>
+              <button className="flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-700">
+                <Icon name="plus" className="w-4 h-4"/>新建
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {g.tags.map(t=>{
+                const c=C[t.color];
+                return (
+                  <div key={t.name} className="card-hover bg-white rounded-xl border border-slate-200 p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className={`w-3 h-3 rounded-full ${c.solid}`}></span>
+                      <button className="text-slate-300 hover:text-indigo-600"><Icon name="edit" className="w-3.5 h-3.5"/></button>
+                    </div>
+                    <p className="font-medium text-slate-800">{t.name}</p>
+                    <p className="text-slate-400 text-xs mt-0.5">{t.count} 篇笔记</p>
+                    <div className="mt-2 h-1 bg-slate-100 rounded-full overflow-hidden">
+                      <div className={`h-full ${c.solid} rounded-full`} style={{width:`${Math.min(t.count/20*100,100)}%`}}></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================== AI QA ====================================================== */
+function AIQAView(){
+  const [input,setInput]=useState('');
+  const [chat,setChat]=useState(AI_CHAT);
+  const [loading,setLoading]=useState(false);
+  const endRef=useRef(null);
+  useEffect(()=>{endRef.current?.scrollIntoView({behavior:'smooth'})},[chat,loading]);
+  const send=(q)=>{
+    if(!q.trim())return;
+    setInput('');
+    setLoading(true);
+    setChat(prev=>[...prev,{role:'user',text:q}]);
+    setTimeout(()=>{
+      setLoading(false);
+      setChat(prev=>[...prev,{
+        role:'ai',
+        text:'这是基于你笔记的回答。\n\n在你的笔记里找到了相关内容，点击下方引用可以跳转到原笔记查看完整内容。',
+        refs:[{id:1,title:'高数极限',tags:['高数','大一']}],
+      }]);
+    },1500);
+  };
+  return (
+    <div className="view-enter h-full flex flex-col">
+      <div className="max-w-3xl mx-auto w-full flex-1 flex flex-col min-h-0">
+        <div className="px-6 pt-6 pb-4">
+          <div className="flex items-center gap-2 mb-1">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center text-white"><Icon name="sparkles" className="w-4 h-4"/></div>
+            <h1 className="text-xl font-bold text-slate-800">AI 问答</h1>
+          </div>
+          <p className="text-slate-400 text-sm">问吧，答案都在你记过的笔记里</p>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 pb-4 space-y-4">
+          {chat.map((m,i)=>{
+            if(m.role==='user')return (
+              <div key={i} className="flex justify-end">
+                <div className="bg-indigo-600 text-white rounded-2xl rounded-br-md px-4 py-2.5 text-sm max-w-md">{m.text}</div>
+              </div>
+            );
+            return (
+              <div key={i} className="flex gap-3">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center text-white shrink-0"><Icon name="sparkles" className="w-4 h-4"/></div>
+                <div className="flex-1">
+                  <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-md px-4 py-3 text-sm text-slate-700 leading-relaxed">
+                    <pre className="whitespace-pre-wrap font-sans">{m.text}</pre>
+                  </div>
+                  {m.refs && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {m.refs.map(r=>(
+                        <div key={r.id} className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs card-hover cursor-pointer">
+                          <Icon name="bookmark" className="w-3.5 h-3.5 text-indigo-500"/>
+                          <span className="text-slate-600 font-medium">{r.title}</span>
+                          {r.tags.map(t=><span key={t} className="text-slate-400">{t}</span>)}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {loading && (
+            <div className="flex gap-3">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center text-white shrink-0"><Icon name="sparkles" className="w-4 h-4"/></div>
+              <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-md px-4 py-3 flex items-center gap-1">
+                {[0,1,2].map(i=><span key={i} className="w-2 h-2 bg-slate-300 rounded-full wave-bar" style={{animationDelay:`${i*0.15}s`}}></span>)}
+              </div>
+            </div>
+          )}
+          <div ref={endRef}/>
+        </div>
+        {/* Suggested */}
+        {chat.length<=2 && (
+          <div className="px-6 pb-3">
+            <div className="flex flex-wrap gap-2">
+              {SUGGESTED_QS.map(q=>(
+                <button key={q} onClick={()=>send(q)} className="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-full text-sm font-medium hover:bg-indigo-100 transition-colors">{q}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {/* Input */}
+        <div className="px-6 pb-6">
+          <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 focus-within:ring-2 focus-within:ring-indigo-200 transition-all">
+            <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send(input)}
+              placeholder="随便问，比如高数极限怎么算…"
+              className="flex-1 outline-none text-sm text-slate-700 placeholder-slate-400 bg-transparent"/>
+            <button onClick={()=>send(input)} className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center hover:bg-indigo-700 transition-colors">
+              <Icon name="send" className="w-4 h-4"/>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================== MOBILE ====================================================== */
+function MobileView(){
+  const [screen,setScreen]=useState('wake');
+  const screens=[
+    {id:'wake',label:'唤醒屏'},
+    {id:'input',label:'录入屏'},
+    {id:'notes',label:'笔记屏'},
+  ];
+  return (
+    <div className="view-enter h-full overflow-y-auto">
+      <div className="max-w-4xl mx-auto p-6">
+        <h1 className="text-2xl font-bold text-slate-800 mb-1">手机端</h1>
+        <p className="text-slate-400 text-sm mb-6">喊一声就能记，不用解锁翻 App</p>
+        <div className="flex flex-col lg:flex-row gap-8 items-start">
+          {/* Phone */}
+          <div className="mx-auto lg:mx-0 shrink-0">
+            <div className="relative w-[280px] h-[560px] bg-slate-900 rounded-[40px] p-2.5 shadow-2xl">
+              <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-24 h-5 bg-slate-900 rounded-b-2xl z-10"></div>
+              <div className="w-full h-full bg-slate-50 rounded-[32px] overflow-hidden relative">
+                {/* Status bar */}
+                <div className="flex items-center justify-between px-6 pt-3 pb-1 text-xs text-slate-600">
+                  <span>9:41</span>
+                  <span className="flex items-center gap-1"><Icon name="sync" className="w-3 h-3"/>已同步</span>
+                </div>
+                {/* Screen content */}
+                {screen==='wake' && (
+                  <div className="flex flex-col items-center justify-center h-[calc(100%-28px)] bg-gradient-to-b from-slate-900 to-indigo-900 text-white">
+                    <div className="relative w-24 h-24 flex items-center justify-center mb-8">
+                      <span className="absolute inset-0 rounded-full bg-white/10 ring-pulse"></span>
+                      <span className="absolute inset-4 rounded-full bg-white/15 ring-pulse" style={{animationDelay:'.4s'}}></span>
+                      <span className="absolute inset-8 rounded-full bg-white/20 ring-pulse" style={{animationDelay:'.8s'}}></span>
+                      <div className="relative w-12 h-12 rounded-full bg-white/20 backdrop-blur flex items-center justify-center"><Icon name="mic" className="w-6 h-6 text-white"/></div>
+                    </div>
+                    <p className="text-lg font-semibold mb-1">说「随叫随到」</p>
+                    <p className="text-white/50 text-sm">喊一声就能开始记</p>
+                  </div>
+                )}
+                {screen==='input' && (
+                  <div className="flex flex-col h-[calc(100%-28px)] p-4">
+                    <div className="flex items-center justify-between mb-4">
+                      <button className="text-slate-400"><Icon name="close" className="w-5 h-5"/></button>
+                      <span className="text-sm text-slate-400">快速记录</span>
+                      <button className="text-indigo-600 text-sm font-medium">保存</button>
+                    </div>
+                    <div className="flex gap-2 mb-4">
+                      {[{i:'note',l:'文字'},{i:'mic',l:'语音'},{i:'image',l:'拍照'}].map((t,idx)=>(
+                        <button key={t.l} className={`flex-1 flex flex-col items-center gap-1 py-3 rounded-xl ${idx===0?'bg-indigo-50 text-indigo-600':'text-slate-400'}`}>
+                          <Icon name={t.i} className="w-5 h-5"/><span className="text-xs">{t.l}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <textarea placeholder="写完自动保存退出…" className="flex-1 w-full bg-slate-50 rounded-xl p-3 text-sm outline-none resize-none text-slate-700 placeholder-slate-400"></textarea>
+                    <div className="flex items-center gap-2 mt-3 text-xs text-slate-400">
+                      <Icon name="sparkles" className="w-3.5 h-3.5"/>自动分类 + 打标签
+                    </div>
+                  </div>
+                )}
+                {screen==='notes' && (
+                  <div className="flex flex-col h-[calc(100%-28px)] overflow-hidden">
+                    <div className="px-4 pt-3 pb-2">
+                      <h2 className="text-lg font-bold text-slate-800">最近记录</h2>
+                    </div>
+                    <div className="px-4 mb-3">
+                      <div className="relative">
+                        <Icon name="search" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                        <input placeholder="搜索…" className="w-full pl-9 pr-3 py-2 bg-slate-100 rounded-lg text-xs outline-none"/>
+                      </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto px-4 space-y-2 pb-4">
+                      {NOTES.slice(0,5).map(n=>{
+                        const c=C[n.color];
+                        return (
+                          <div key={n.id} className={`rounded-xl ${c.bg} border ${c.border} p-3`}>
+                            <p className="font-medium text-slate-800 text-sm">{n.title}</p>
+                            <p className="text-slate-500 text-xs mt-1 line-clamp-2">{n.content.replace(/\[.*?\]/g,'').trim()}</p>
+                            <div className="flex gap-1 mt-2">
+                              {n.tags.slice(0,2).map(t=><span key={t} className={`px-1.5 py-0.5 rounded-full text-[10px] ${c.light} ${c.text}`}>{t}</span>)}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+            {/* Screen switcher */}
+            <div className="flex justify-center gap-2 mt-4">
+              {screens.map(s=>(
+                <button key={s.id} onClick={()=>setScreen(s.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${screen===s.id?'bg-indigo-600 text-white':'bg-white text-slate-400 border border-slate-200'}`}>{s.label}</button>
+              ))}
+            </div>
+          </div>
+          {/* Features */}
+          <div className="flex-1 space-y-4 w-full">
+            {[
+              {icon:'mic',title:'语音唤醒',color:'rose',desc:'喊一声"随叫随到"就能直接开记，不用解锁再翻 App。后台低功耗听着，屏幕亮着才生效。'},
+              {icon:'bolt',title:'快速录入',color:'amber',desc:'唤醒就进录入界面，文字、拍照、语音都能用，写完自动存好退出，不拖泥带水。'},
+              {icon:'sync',title:'双向同步',color:'emerald',desc:'手机上记的东西自动同步到电脑，电脑上改了也马上推过来，两边一直对得上。'},
+              {icon:'phone',title:'省电设计',color:'sky',desc:'语音唤醒只在屏幕亮着的时候听，费不了多少电。不想说话也行，摇一摇或加个桌面小组件照样能记。'},
+            ].map(f=>{
+              const c=C[f.color];
+              return (
+                <div key={f.title} className="flex gap-4 bg-white rounded-xl border border-slate-200 p-4">
+                  <div className={`w-10 h-10 rounded-lg ${c.bg} ${c.text} flex items-center justify-center shrink-0`}><Icon name={f.icon} className="w-5 h-5"/></div>
+                  <div>
+                    <h3 className="font-medium text-slate-800 mb-0.5">{f.title}</h3>
+                    <p className="text-slate-500 text-sm leading-relaxed">{f.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ====================================================== SIDEBAR ====================================================== */
+const NAV_MAIN=[
+  {id:'stream',icon:'note',label:'笔记流'},
+  {id:'browse',icon:'list',label:'查看全部'},
+  {id:'review',icon:'review',label:'复习巩固'},
+];
+const NAV_TOOLS=[
+  {id:'tags',icon:'tag',label:'标签管理'},
+  {id:'ai',icon:'ai',label:'AI 问答'},
+];
+const NAV_PREVIEW=[
+  {id:'floating',icon:'bolt',label:'悬浮输入'},
+  {id:'mobile',icon:'phone',label:'手机端'},
+];
+
+function Sidebar({current,onChange}){
+  const renderGroup=(items)=>items.map(it=>(
+    <button key={it.id} onClick={()=>onChange(it.id)}
+      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${current===it.id?'bg-indigo-50 text-indigo-600':'text-slate-500 hover:bg-slate-100 hover:text-slate-700'}`}>
+      <Icon name={it.icon} className="w-5 h-5"/>{it.label}
+    </button>
+  ));
+  return (
+    <aside className="hidden md:flex flex-col w-60 bg-white border-r border-slate-200 h-full shrink-0">
+      <div className="px-5 py-5 border-b border-slate-100">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center text-white"><Icon name="bolt" className="w-5 h-5"/></div>
+          <div>
+            <h1 className="font-bold text-slate-800 leading-tight">随叫随到</h1>
+            <p className="text-slate-400 text-xs">记完就走，不耽误事</p>
+          </div>
+        </div>
+      </div>
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        {renderGroup(NAV_MAIN)}
+        <div className="pt-3 pb-1 px-3 text-xs text-slate-300 font-medium">工具</div>
+        {renderGroup(NAV_TOOLS)}
+        <div className="pt-3 pb-1 px-3 text-xs text-slate-300 font-medium">预览</div>
+        {renderGroup(NAV_PREVIEW)}
+      </nav>
+      <div className="p-3 border-t border-slate-100">
+        <div className="flex items-center gap-2 px-3 py-2">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-rose-400 flex items-center justify-center text-white text-sm font-medium">学</div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-slate-700 truncate">同学</p>
+            <p className="text-xs text-slate-400">已同步 · 刚刚</p>
+          </div>
+          <Icon name="sync" className="w-4 h-4 text-emerald-500"/>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function MobileNav({current,onChange}){
+  const items=[...NAV_MAIN,...NAV_TOOLS.slice(0,1)];
+  return (
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex items-center justify-around px-2 py-1.5 z-40">
+      {items.map(it=>(
+        <button key={it.id} onClick={()=>onChange(it.id)}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors ${current===it.id?'text-indigo-600':'text-slate-400'}`}>
+          <Icon name={it.icon} className="w-5 h-5"/><span className="text-xs">{it.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/* ====================================================== APP ====================================================== */
+function App(){
+  const [view,setView]=useState('stream');
+  const [selectedNote,setSelectedNote]=useState(null);
+  const handleSelectNote=(n)=>{setSelectedNote(n);setView('detail');};
+  const handleBack=()=>{setView(selectedNote?'stream':'stream');setSelectedNote(null);};
+  const renderView=()=>{
+    switch(view){
+      case 'floating':return <FloatingInputView/>;
+      case 'stream':return <NoteStreamView onSelectNote={handleSelectNote}/>;
+      case 'browse':return <BrowseAllView onSelectNote={handleSelectNote}/>;
+      case 'review':return <ReviewView/>;
+      case 'detail':return selectedNote?<NoteDetailView note={selectedNote} onBack={handleBack}/>:<NoteStreamView onSelectNote={handleSelectNote}/>;
+      case 'tags':return <TagManagementView/>;
+      case 'ai':return <AIQAView/>;
+      case 'mobile':return <MobileView/>;
+      default:return <NoteStreamView onSelectNote={handleSelectNote}/>;
+    }
+  };
+  return (
+    <div className="flex h-screen overflow-hidden bg-slate-50">
+      <Sidebar current={view} onChange={setView}/>
+      <main className="flex-1 overflow-hidden pb-14 md:pb-0">
+        <div key={view} className="h-full">{renderView()}</div>
+      </main>
+      <MobileNav current={view} onChange={setView}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+document.getElementById('loading').style.display='none';
+</script>
+</body>
+</html>
